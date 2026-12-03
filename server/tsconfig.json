@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "outDir": "dist",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "sourceMap": false
+  },
+  "include": [
+    "**/*.ts"
+    , "src/ai_service/index.ts", "src/ai_service/prompt.ts"  
+  ],
+  "exclude": [
+    "/server/node_modules",
+    "dist"
+  ]
+}
