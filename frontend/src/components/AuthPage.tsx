@@ -140,7 +140,7 @@ export function AuthPage({
       onAuthenticated?.()
     } catch {
       setErrorMessage(
-        'Could not reach the authentication server. Verify the backend is running on port 8080.',
+        'Could not reach the authentication server. Verify the backend is running on port 8081.',
       )
     } finally {
       setIsEmailPending(false)

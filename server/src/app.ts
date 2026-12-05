@@ -8,7 +8,7 @@ import { auth } from "./lib/auth";
 import roastRouter from "./routes";
 
 const app = express();
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT || 8081;
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
 app.use(

@@ -2,7 +2,15 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { AuthPage } from '#/components/AuthPage'
 import { API_BASE_URL, authClient } from '#/lib/auth-client'
-import { CheckCircle2, Flame, Loader2, LogOut, ShieldAlert } from 'lucide-react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  Flame,
+  Loader2,
+  LogOut,
+  ShieldAlert,
+} from 'lucide-react'
+import { RoastResult, type RoastApiResponse } from '#/components/RoastResult'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -19,6 +27,9 @@ function Home() {
   const [statusLoading, setStatusLoading] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [linkingGoogle, setLinkingGoogle] = useState(false)
+  const [roasting, setRoasting] = useState(false)
+  const [roastData, setRoastData] = useState<RoastApiResponse | null>(null)
+  const [roastError, setRoastError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!session?.user) {
@@ -94,6 +105,40 @@ function Home() {
       })
     } catch {
       setLinkingGoogle(false)
+    }
+  }
+
+  async function handleRoastMe() {
+    setRoastError(null)
+    setRoasting(true)
+    try {
+      const response = await fetch(`${API_BASE_URL}/roast`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      const data = (await response.json().catch(() => null)) as
+        | (RoastApiResponse & { message?: string })
+        | null
+
+      if (!response.ok || !data?.success) {
+        setRoastError(
+          data?.message ||
+            'Could not generate your roast. Make sure your Google account is connected and try again.',
+        )
+        return
+      }
+
+      setRoastData(data)
+    } catch {
+      setRoastError(
+        'Could not reach the roast server. Make sure the backend is running and try again.',
+      )
+    } finally {
+      setRoasting(false)
     }
   }
 
@@ -196,7 +241,61 @@ function Home() {
               </div>
             )}
           </div>
+
+          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-[#26262c] bg-[#18181d] p-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-display text-base font-bold tracking-tight text-[#f7f5f0]">
+                Ready for the truth?
+              </h2>
+              <p className="mt-0.5 text-sm text-[#a6a29a]">
+                We&apos;ll inspect your liked YouTube videos and hand the mic to
+                an unforgiving AI roaster.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRoastMe}
+              disabled={roasting}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#e63926] px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(230,57,38,0.65)] transition-all hover:bg-[#cc2d1b] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {roasting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Roasting...</span>
+                </>
+              ) : (
+                <>
+                  <Flame className="h-4 w-4" strokeWidth={2.2} />
+                  <span>Roast Me</span>
+                </>
+              )}
+            </button>
+          </div>
         </section>
+
+        {roastError ? (
+          <div
+            role="alert"
+            className="roast-reveal mt-6 flex items-start gap-3 rounded-2xl border border-[#e63926]/40 bg-[#231416] p-4 text-sm text-[#ffd6d0]"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#e63926]" />
+            <div>
+              <p className="font-semibold text-[#ffffff]">
+                The roast misfired
+              </p>
+              <p className="mt-0.5 text-[#f0b9b1]">{roastError}</p>
+            </div>
+          </div>
+        ) : null}
+
+        {roastData ? (
+          <RoastResult
+            data={roastData}
+            onRoastAgain={handleRoastMe}
+            isRoasting={roasting}
+          />
+        ) : null}
       </div>
     </main>
   )

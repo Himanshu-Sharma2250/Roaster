@@ -8,7 +8,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8080",
+  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8081",
   trustedOrigins: [frontendOrigin],
   emailAndPassword: {
     enabled: true,

@@ -84,7 +84,7 @@ roastRouter.post("/roast", async function (req:Request, res:Response) {
 
         console.log("In Roast API");
         // get the liked and disliked videos from youtube
-        const likedYoutubeVideos = fetchLikedVideos(access_token as string);
+        const likedYoutubeVideos = await fetchLikedVideos(access_token as string);
 
         // give these to AI
         const roast = await roaster(likedYoutubeVideos);
