@@ -4,6 +4,7 @@ import { auth } from "../lib/auth";
 import { prisma } from "../lib/db";
 import { fetchLikedVideos } from "../youtube_service";
 import { roaster } from "../ai_service";
+import { textToSpeech } from "../ai_service/text_to_speech";
 import { authorize, roastRateLimiter } from "../middleware";
 
 const roastRouter = e.Router();
@@ -99,6 +100,32 @@ roastRouter.post("/roast", authorize, roastRateLimiter, async function (_req: Re
             success: false,
             message: "Failed to roast user",
             error: error
+        });
+    }
+});
+
+roastRouter.post("/speak", authorize, async function (req: Request, res: Response) {
+    try {
+        const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+
+        if (!text) {
+            res.status(400).json({
+                success: false,
+                message: "Text is required to generate speech.",
+            });
+            return;
+        }
+
+        const audioBuffer = await textToSpeech(text);
+
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Content-Length", String(audioBuffer.length));
+        res.status(200).send(audioBuffer);
+    } catch (error) {
+        console.error("Error generating speech:", error);
+        res.status(500).json({
+            success: false,
+            message: "Failed to generate roast audio.",
         });
     }
 });

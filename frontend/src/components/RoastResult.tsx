@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Check,
   Copy,
   Flame,
+  Loader2,
   RefreshCw,
   Sparkles,
+  Square,
   TvMinimalPlay,
+  Volume2,
 } from 'lucide-react'
+import { API_BASE_URL } from '#/lib/auth-client'
 
 export interface RoastApiResponse {
   success: boolean
@@ -239,10 +243,88 @@ export function RoastResult({
   isRoasting: boolean
 }) {
   const [copied, setCopied] = useState(false)
+  const [speakingState, setSpeakingState] = useState<
+    'idle' | 'loading' | 'playing'
+  >('idle')
+  const [speakError, setSpeakError] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const audioUrlRef = useRef<string | null>(null)
 
   const roastText = extractRoastText(data.roast)
   const blocks = parseRoastBlocks(roastText)
   const evidence = extractVideoEvidence(data.videos)
+
+  function stopAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
+      audioRef.current = null
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current)
+      audioUrlRef.current = null
+    }
+    setSpeakingState('idle')
+  }
+
+  useEffect(() => {
+    stopAudio()
+    setSpeakError(null)
+    return () => {
+      stopAudio()
+    }
+  }, [data])
+
+  async function handleSpeak() {
+    if (!roastText) return
+
+    if (speakingState === 'playing') {
+      stopAudio()
+      return
+    }
+
+    setSpeakError(null)
+    setSpeakingState('loading')
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/speak`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text: roastText }),
+      })
+
+      if (!response.ok) {
+        const errData = (await response.json().catch(() => null)) as {
+          message?: string
+        } | null
+        setSpeakError(errData?.message || 'Could not generate roast audio.')
+        setSpeakingState('idle')
+        return
+      }
+
+      const audioBlob = await response.blob()
+      const audioUrl = URL.createObjectURL(audioBlob)
+      audioUrlRef.current = audioUrl
+
+      const audio = new Audio(audioUrl)
+      audioRef.current = audio
+
+      audio.onended = () => stopAudio()
+      audio.onerror = () => {
+        stopAudio()
+        setSpeakError('Failed to play roast audio.')
+      }
+
+      await audio.play()
+      setSpeakingState('playing')
+    } catch {
+      stopAudio()
+      setSpeakError('Could not reach the speak service.')
+    }
+  }
 
   async function handleCopy() {
     if (!roastText) return
@@ -278,6 +360,30 @@ export function RoastResult({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={handleSpeak}
+            disabled={!roastText || speakingState === 'loading'}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2f2f37] bg-[#16161b] px-3 py-1.5 text-xs font-medium text-[#f7f5f0] transition-colors hover:border-[#464652] hover:bg-[#1e1e24] disabled:opacity-50"
+          >
+            {speakingState === 'loading' ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#ffb4a8]" />
+                <span>Generating...</span>
+              </>
+            ) : speakingState === 'playing' ? (
+              <>
+                <Square className="h-3.5 w-3.5 fill-current text-[#e63926]" />
+                <span>Stop</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-3.5 w-3.5 text-[#a6a29a]" />
+                <span>Speak</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={handleCopy}
             disabled={!roastText}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2f2f37] bg-[#16161b] px-3 py-1.5 text-xs font-medium text-[#f7f5f0] transition-colors hover:border-[#464652] hover:bg-[#1e1e24] disabled:opacity-50"
@@ -310,6 +416,11 @@ export function RoastResult({
       </div>
 
       <div className="px-6 py-6 sm:px-8 sm:py-7">
+        {speakError ? (
+          <p className="mb-4 rounded-lg border border-[#e63926]/35 bg-[#e63926]/10 px-3 py-2 text-xs text-[#f0b9b1]">
+            {speakError}
+          </p>
+        ) : null}
         {blocks.length > 0 ? (
           <div className="max-w-[68ch] space-y-4 text-[15px] leading-relaxed text-[#ece8e1]">
             {blocks.map((block, index) => {
