@@ -4,6 +4,7 @@ import { auth } from "../lib/auth";
 import { prisma } from "../lib/db";
 import { fetchLikedVideos } from "../youtube_service";
 import { roaster } from "../ai_service";
+import { authorize, roastRateLimiter } from "../middleware";
 
 const roastRouter = e.Router();
 
@@ -52,23 +53,13 @@ roastRouter.get("/api/me", async function (req: Request, res: Response) {
     }
 });
 
-roastRouter.post("/roast", async function (req:Request, res:Response) {
+roastRouter.post("/roast", authorize, roastRateLimiter, async function (_req: Request, res: Response) {
     try {
-        const session = await auth.api.getSession({
-            headers: fromNodeHeaders(req.headers),
-        });
-
-        if (!session) {
-            res.status(401).json({
-                success: false,
-                message: "Unauthorized",
-            });
-            return;
-        }
+        const userId = res.locals.user.id as string;
 
         const googleAccount = await prisma.account.findFirst({
             where: {
-                userId: session.user.id,
+                userId,
                 providerId: "google",
             },
             select: {
